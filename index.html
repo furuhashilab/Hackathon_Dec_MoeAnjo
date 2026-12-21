@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>横瀬町 地形と産業マップ</title>
+  <meta name="description" content="経済センサス‐活動調査（2021・2016）の500mメッシュで、埼玉県横瀬町の地形（標高・河川）とあわせて、事業所数・従業者数を業種別・開設時期別・5年増減で表示する地図です。">
+  <link rel="stylesheet" href="lib/maplibre-gl/maplibre-gl.css">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <div id="map" aria-label="横瀬町の地図"></div>
+
+  <header class="title-card">
+    <h1>横瀬町 地形と産業マップ</h1>
+    <p>経済センサス 2021 × 500mメッシュ</p>
+    <button type="button" id="town-btn" class="link-btn">横瀬町全体を見る</button>
+  </header>
+
+  <nav class="mode-switch" role="tablist" aria-label="表示モード">
+    <button type="button" role="tab" data-mode="groups" aria-selected="true">業種別</button>
+    <button type="button" role="tab" data-mode="age" aria-selected="false">開設時期</button>
+    <button type="button" role="tab" data-mode="change" aria-selected="false">5年増減</button>
+  </nav>
+
+  <div class="view-tools">
+    <button type="button" id="dim-btn" aria-pressed="false" title="地形を立体で見る">3D</button>
+  </div>
+
+  <section class="legend" id="legend" aria-label="凡例">
+    <button type="button" class="legend-toggle" id="legend-toggle" aria-expanded="true">凡例</button>
+    <div class="legend-body" id="legend-body"></div>
+  </section>
+
+  <aside class="sheet" id="sheet" aria-hidden="true" data-state="hidden">
+    <div class="sheet-handle" id="sheet-handle" role="button" tabindex="0" aria-label="詳細を開く・閉じる"><span></span></div>
+    <button type="button" class="sheet-close" id="sheet-close" aria-label="閉じる">×</button>
+    <div class="sheet-content" id="sheet-content"></div>
+  </aside>
+
+  <div class="loading" id="loading">地図を読み込んでいます…</div>
+
+  <script src="lib/maplibre-gl/maplibre-gl.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>
