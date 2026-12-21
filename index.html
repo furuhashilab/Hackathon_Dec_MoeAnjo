@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>横瀬 森と川のしごと地図｜YOKOZE Atlas × MORIGAWA</title>
-  <meta name="description" content="経済センサス‐活動調査（2021・2016）の500mメッシュで、埼玉県横瀬町の森と川のあいだにある仕事を地図で探索します。">
+  <title>横瀬町 産業マップ</title>
+  <meta name="description" content="経済センサス‐活動調査（2021・2016）の500mメッシュで、埼玉県横瀬町の事業所数・従業者数を業種別・開設時期別・5年増減で表示する地図です。">
   <link rel="stylesheet" href="lib/maplibre-gl/maplibre-gl.css">
   <link rel="stylesheet" href="assets/style.css">
 </head>
@@ -12,15 +12,15 @@
   <div id="map" aria-label="横瀬町の地図"></div>
 
   <header class="title-card">
-    <h1>横瀬 森と川のしごと地図</h1>
+    <h1>横瀬町 産業マップ</h1>
     <p>経済センサス 2021 × 500mメッシュ</p>
     <button type="button" id="town-btn" class="link-btn">横瀬町全体を見る</button>
   </header>
 
   <nav class="mode-switch" role="tablist" aria-label="表示モード">
-    <button type="button" role="tab" data-mode="groups" aria-selected="true">仕事のかたち</button>
-    <button type="button" role="tab" data-mode="age" aria-selected="false">時間の層</button>
-    <button type="button" role="tab" data-mode="change" aria-selected="false">5年の変化</button>
+    <button type="button" role="tab" data-mode="groups" aria-selected="true">業種別</button>
+    <button type="button" role="tab" data-mode="age" aria-selected="false">開設時期</button>
+    <button type="button" role="tab" data-mode="change" aria-selected="false">5年増減</button>
   </nav>
 
   <div class="view-tools">

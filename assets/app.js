@@ -1,4 +1,4 @@
-/* 横瀬 森と川のしごと地図
+/* 横瀬町 産業マップ
  * MapLibre GL JS + 地理院タイル（標高）+ 経済センサス 500m メッシュ
  */
 (() => {
@@ -6,13 +6,13 @@
 
   // ------------------------------------------------------------ 設定
   const GROUPS = {
-    mori: { name: "森と山の恵み", color: "#3a9e6e", desc: "鉱業・窯業土石（石灰石）・木材・食品・農林業（法人）" },
-    tsukuru: { name: "つくる・運ぶ", color: "#d99a2b", desc: "建設・製造・運輸・卸売・電気水道" },
-    mukaeru: { name: "訪れる人を迎える", color: "#d9668e", desc: "宿泊・飲食・娯楽" },
-    kurashi: { name: "暮らしを支える", color: "#6f7fd6", desc: "小売・医療福祉・教育・生活サービス・公務など" },
+    mori: { name: "農林・鉱業・窯業・食品", color: "#3a9e6e", desc: "A農林漁業（法人）・C鉱業・E09食料品・E10飲料飼料・E12木材・E21窯業土石" },
+    tsukuru: { name: "建設・製造・運輸", color: "#d99a2b", desc: "D建設・E製造（上記以外）・F電気ガス水道・G情報通信・H運輸郵便・I卸売" },
+    mukaeru: { name: "宿泊・飲食・娯楽", color: "#d9668e", desc: "M75宿泊・M76飲食店・M77持ち帰り配達・N80娯楽" },
+    kurashi: { name: "小売・医療・サービス", color: "#6f7fd6", desc: "I小売・J金融保険・K不動産・L学術専門・N78-79生活関連・O教育・P医療福祉・Q複合・R他サービス・S公務" },
   };
   const GROUP_KEYS = Object.keys(GROUPS);
-  const OLD_RAMP = ["#efe3cf", "#dcc19c", "#c49b6c", "#9c7047", "#6c4a2c"]; // 老舗率 0–100%
+  const OLD_RAMP = ["#efe3cf", "#dcc19c", "#c49b6c", "#9c7047", "#6c4a2c"]; // 1984年以前の割合 0–100%
   const DIV = { down2: "#b8613f", down1: "#e2b49e", zero: "#fbf8f0", up1: "#a5d3c6", up2: "#2e8b7a" };
   const CONTEXT_FILL = "#c9c4b9";
   const NO_DATA = "#c8c3b8";
@@ -35,8 +35,8 @@
 
   const state = {
     mode: "groups",
-    group: null, // 仕事のかたち で選んだグループ（null = すべて）
-    changeMetric: "est", // 5年の変化 の指標
+    group: null, // 業種別 で選んだグループ（null = すべて）
+    changeMetric: "est", // 5年増減 の指標
     selected: null,
     is3d: false,
   };
@@ -49,7 +49,7 @@
 
   // ------------------------------------------------------------ 地理院の標高タイルを MapLibre で使える形に変換
   // 地理院の標高PNG（x = R·2^16 + G·2^8 + B、単位0.01m）を Terrarium 形式に変換して返す。
-  // 同じ処理で「標高に応じた森の緑」の背景タイルも作る。
+  // 同じ処理で「標高に応じた緑の着色」の背景タイルも作る。
   const canvasPool = [];
   function getCanvas() {
     const c = canvasPool.pop() || document.createElement("canvas");
@@ -193,8 +193,9 @@
   map.addControl(new maplibregl.AttributionControl({
     compact: true,
     customAttribution: [
-      "経済センサス‐活動調査（総務省・経済産業省, e-Stat）を加工して作成",
-      "国土数値情報（行政区域）を加工して作成",
+      "令和3年・平成28年経済センサス‐活動調査 地域メッシュ統計（総務省・経済産業省, e-Stat）を加工して作成",
+      "国土数値情報（行政区域データ）（国土交通省）を加工して作成",
+      "地理院タイル（標高タイル・最適化ベクトルタイル）を加工して作成",
     ],
   }), "bottom-right");
 
@@ -225,7 +226,7 @@
     [meshFc, details, summary, boundary, grid, rivers] = await dataReady;
     meshFc.features.forEach((f) => byCode.set(f.properties.code, f.properties));
 
-    // メッシュ中心（新しい芽マーク用）
+    // メッシュ中心（🌱マーク用）
     const centers = {
       type: "FeatureCollection",
       features: meshFc.features
@@ -246,7 +247,7 @@
     map.addSource("sprouts", { type: "geojson", data: centers });
     map.addImage("sprout", makeSproutIcon(), { pixelRatio: 2 });
 
-    // 横瀬町の 500m 格子（事業所のない森・山のメッシュも薄く見せる）
+    // 横瀬町の 500m 格子（事業所のないメッシュも薄く表示）
     map.addLayer({
       id: "grid-line", type: "line", source: "grid",
       paint: { "line-color": "#5f7a5a", "line-opacity": 0.22, "line-width": 0.6 },
@@ -268,7 +269,7 @@
       id: "mesh-line", type: "line", source: "mesh", filter: ["get", "is_yokoze"],
       paint: { "line-color": "#ffffff", "line-width": 1, "line-opacity": 0.85 },
     });
-    // 片方の年にしかないメッシュ（5年の変化）
+    // 片方の年にしかないメッシュ（5年増減）
     map.addLayer({
       id: "mesh-dash", type: "line", source: "mesh",
       filter: ["all", ["get", "is_yokoze"], ["!=", ["get", "in2016"], ["get", "in2021"]]],
@@ -278,7 +279,7 @@
 
     // 川（メッシュの上に描く）：水面 → 沢 → 支流 → 荒川 → 横瀬川（本流）
     if (rivers) {
-      map.addSource("rivers", { type: "geojson", data: { type: "FeatureCollection", features: rivers.features } });
+      map.addSource("rivers", { type: "geojson", data: { type: "FeatureCollection", features: rivers.features }, attribution: GSI_ATTR });
       const W = (z11, z15) => ["interpolate", ["linear"], ["zoom"], 11, z11, 15, z15];
       map.addLayer({
         id: "water-area", type: "fill", source: "rivers",
@@ -323,7 +324,7 @@
       paint: { "line-color": "#4d483f", "line-width": 1.8, "line-opacity": 0.85 },
     });
 
-    // 新しい芽マーク
+    // 🌱マーク（2015年以降に開設あり）
     map.addLayer({
       id: "sprouts", type: "symbol", source: "sprouts",
       layout: { "icon-image": "sprout", "icon-size": ["interpolate", ["linear"], ["zoom"], 11, 0.62, 13, 0.85, 15, 1.1], "icon-allow-overlap": true, visibility: "none" },
@@ -419,7 +420,7 @@
     map.setPaintProperty("mesh-fill", "fill-color", p.color);
     map.setPaintProperty("mesh-fill", "fill-opacity", p.opacity);
     map.setLayoutProperty("sprouts", "visibility", state.mode === "age" ? "visible" : "none");
-    // 時間の層では、薄いメッシュも山の緑に溶けないよう茶色の細い枠を付ける
+    // 開設時期モードでは、薄いメッシュが背景に埋もれないよう茶色の細い枠を付ける
     const age = state.mode === "age";
     map.setPaintProperty("mesh-line", "line-color", age ? "#8a6743" : "#ffffff");
     map.setPaintProperty("mesh-line", "line-opacity", age ? 0.75 : 0.85);
@@ -434,7 +435,7 @@
     const el = document.getElementById("legend-body");
     const common = `
       <div class="sub">背景</div>
-      <div class="row"><span class="sw" style="background:linear-gradient(90deg,#ecebdd,#a9c59f)"></span>緑が濃いほど標高が高い山・森</div>
+      <div class="row"><span class="sw" style="background:linear-gradient(90deg,#ecebdd,#a9c59f)"></span>緑が濃いほど標高が高い</div>
       <div class="row"><span class="sw line" style="background:#2f80bd;height:5px"></span>横瀬川・荒川</div>
       <div class="row"><span class="sw line" style="background:#5aa3d0;height:2px"></span>支流・沢　<span style="color:var(--ink-3)">細い茶線＝等高線</span></div>
       <div class="row"><span class="sw" style="background:${CONTEXT_FILL};opacity:.7"></span>秩父市（参考・グレー）</div>`;
@@ -442,8 +443,8 @@
     if (state.mode === "groups") {
       const g = summary.groups_emp;
       el.innerHTML = `
-        <h2>仕事のかたち</h2>
-        <p class="lead">色＝そのメッシュでいちばん人が働く仕事のグループ。<br>タップでグループだけを表示。</p>
+        <h2>業種別</h2>
+        <p class="lead">色＝そのメッシュで従業者数が最も多い業種グループ。<br>タップでそのグループだけを表示。</p>
         <div class="chips">
           ${GROUP_KEYS.map((k) => `
             <button type="button" class="chip" data-group="${k}" aria-pressed="${state.group === k}">
@@ -457,7 +458,7 @@
              <div class="ramp-labels"><span>1–4人</span><span>5–19</span><span>20–49</span><span>50人〜</span></div>`
           : `<div class="ramp">${[0.42, 0.68, 0.92].map((o) => `<span style="background:#7d786d;opacity:${o}"></span>`).join("")}</div>
              <div class="ramp-labels"><span>1–9人</span><span>10–49人</span><span>50人以上</span></div>`}
-        <p class="note">※林業・農業の個人経営は経済センサスの対象外のため、「森と山の恵み」は法人の農林業と、石灰石・木材などの仕事で表しています。</p>
+        <p class="note">※経済センサス‐活動調査は個人経営の農林漁業を対象外としています。「農林・鉱業・窯業・食品」の農林業は法人経営のみです。</p>
         ${common}`;
       el.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => {
         const g = b.dataset.group || null;
@@ -468,12 +469,12 @@
       const o = summary.open;
       const tot = o.reduce((a, b) => a + b, 0);
       el.innerHTML = `
-        <h2>時間の層：老舗と新しい芽</h2>
-        <p class="lead">色＝老舗率（1984年以前に開設した事業所の割合）<br>町全体では <b>${pct(o[0] / tot)}</b> が老舗、2015年以降の開設は <b>${pct((o[4] + o[5]) / tot)}</b></p>
+        <h2>開設時期</h2>
+        <p class="lead">色＝1984年以前の割合（1984年以前に開設した事業所の割合）<br>町全体：1984年以前の開設 <b>${pct(o[0] / tot)}</b>、2015年以降の開設 <b>${pct((o[4] + o[5]) / tot)}</b></p>
         <div class="ramp">${OLD_RAMP.map((c) => `<span style="background:${c}"></span>`).join("")}</div>
         <div class="ramp-labels"><span>0%</span><span>20</span><span>40</span><span>60</span><span>80</span><span>100%</span></div>
-        <div class="row" style="margin-top:8px"><img class="sprout-sw" src="${sproutDataUrl()}" alt="">新しい芽：2015年以降に開設した事業所がある</div>
-        <div class="sub">薄いメッシュ＝事業所が少なく、割合がぶれやすい</div>
+        <div class="row" style="margin-top:8px"><img class="sprout-sw" src="${sproutDataUrl()}" alt="">2015年以降に開設あり</div>
+        <div class="sub">薄いメッシュ＝事業所数が少ない（割合の値が不安定）</div>
         <div class="op-demo">
           <div><i style="opacity:.38;outline:1px solid #8a6743;outline-offset:-1px"></i>2か所以下</div>
           <div><i style="opacity:.6"></i>3〜4か所</div>
@@ -486,7 +487,7 @@
       const labels = est ? ["−2以下", "−1", "±0", "+1", "+2以上"] : ["−10人以下", "−1〜9", "±0", "+1〜9", "+10人以上"];
       const d = est ? summary.est_ar - summary.est16 : summary.emp_ar - summary.emp16;
       el.innerHTML = `
-        <h2>5年の変化（2016→2021）</h2>
+        <h2>5年増減（2016→2021）</h2>
         <div class="seg" role="group" aria-label="指標">
           <button type="button" data-metric="est" aria-pressed="${est}">事業所数</button>
           <button type="button" data-metric="emp" aria-pressed="${!est}">従業者数</button>
@@ -545,7 +546,7 @@
       <section>
         <h3>開設時期 <small>事業所数・公務を除く</small></h3>
         ${bars(labels, open, (i) => (i === 0 ? OLD_RAMP[3] : i >= 4 ? GROUPS.mori.color : "#c9bfae"))}
-        <p class="hint">老舗率 ${pct(open[0] / tot)} ・ 2015年以降の開設 ${fmt(open[4] + open[5])}か所${tot < 5 ? "（事業所が少ないので割合は参考程度）" : ""}</p>
+        <p class="hint">1984年以前の割合 ${pct(open[0] / tot)} ・ 2015年以降の開設 ${fmt(open[4] + open[5])}か所${tot < 5 ? "（事業所数が5未満のため割合は参考値）" : ""}</p>
       </section>`;
   }
 
@@ -553,7 +554,7 @@
     if (!large.length) return "";
     return `
       <section>
-        <h3>2016 → 2021 の変化 <small>民営・大分類</small></h3>
+        <h3>2016 → 2021 の増減 <small>民営・大分類</small></h3>
         <table class="tbl">
           <tr><th>業種</th><th>事業所</th><th>従業者</th></tr>
           ${totals ? `<tr><td><b>合計</b></td><td><b>${fmt(totals[0])}→${fmt(totals[1])}</b></td><td><b>${fmt(totals[2])}→${fmt(totals[3])}</b></td></tr>` : ""}
@@ -625,10 +626,10 @@
 
   function modeHighlight(p, d) {
     if (state.mode === "age" && p.in2021) {
-      return `<p class="hint"><span class="badge">時間の層</span>老舗率 <b>${pct(p.old_rate)}</b>${p.new_cnt ? ` ・ 🌱 2015年以降の開設 <b>${p.new_cnt}</b>か所` : ""}${p.op_total < 5 ? "（事業所が少ないので参考程度）" : ""}</p>`;
+      return `<p class="hint"><span class="badge">開設時期</span>1984年以前の割合 <b>${pct(p.old_rate)}</b>${p.new_cnt ? ` ・ 🌱 2015年以降の開設 <b>${p.new_cnt}</b>か所` : ""}${p.op_total < 5 ? "（事業所数が5未満のため参考値）" : ""}</p>`;
     }
     if (state.mode === "change") {
-      return `<p class="hint"><span class="badge">5年の変化</span>事業所 ${fmt(p.est16)}→${fmt(p.est_ar)}（${signed(p.d_est)}）・従業者 ${fmt(p.emp16)}→${fmt(p.emp_ar)}（${signed(p.d_emp)}）</p>`;
+      return `<p class="hint"><span class="badge">5年増減</span>事業所 ${fmt(p.est16)}→${fmt(p.est_ar)}（${signed(p.d_est)}）・従業者 ${fmt(p.emp16)}→${fmt(p.emp_ar)}（${signed(p.d_emp)}）</p>`;
     }
     return "";
   }
@@ -646,7 +647,7 @@
   }
 
   function sourceNote() {
-    return `<section class="source">出典：総務省・経済産業省「令和3年経済センサス‐活動調査」「平成28年経済センサス‐活動調査」地域メッシュ統計（e-Stat）を加工して作成。行政界は国土数値情報（行政区域データ）、地形は地理院タイル（標高タイル）を使用。</section>`;
+    return `<section class="source">出典：総務省・経済産業省「令和3年経済センサス‐活動調査」「平成28年経済センサス‐活動調査」地域メッシュ統計（e-Stat）を加工して作成。行政界は国土交通省「国土数値情報（行政区域データ）」を加工して作成。河川・地名は国土地理院「地理院地図Vector（最適化ベクトルタイル）」を加工して作成。地形・等高線は地理院タイル（標高タイル・最適化ベクトルタイル）を使用。</section>`;
   }
 
   function renderTown() {
@@ -660,7 +661,7 @@
         <div>従業者<b>${fmt(s.emp)}<small>人</small></b></div>
       </div>
       ${groupStack(s.groups_emp)}
-      <p class="hint">町の約${Math.round((1 - s.meshes2021 / s.grid_meshes) * 100)}%のメッシュには事業所がなく、仕事は横瀬川沿いの谷に集まっています。</p>
+      <p class="hint">町内メッシュのうち約${Math.round((1 - s.meshes2021 / s.grid_meshes) * 100)}%は事業所がありません（2021年）。</p>
       ${sectionSizeOrg(s.size, s.size_labels, s.org)}
       ${sectionOpen(s.open, s.open_labels)}
       ${sectionChange(s.large, [s.est16, s.est_ar, s.emp16, s.emp_ar])}
@@ -717,9 +718,9 @@
         const p = byCode.get(e.features[0].properties.code);
         if (!p) return;
         let extra = "";
-        if (state.mode === "age" && p.in2021) extra = `<br>老舗率 ${pct(p.old_rate)}${p.new_cnt ? `・新しい芽 ${p.new_cnt}` : ""}`;
+        if (state.mode === "age" && p.in2021) extra = `<br>1984年以前の割合 ${pct(p.old_rate)}${p.new_cnt ? `・🌱 2015年以降の開設 ${p.new_cnt}か所` : ""}`;
         if (state.mode === "change") extra = `<br>2016→2021 事業所 ${signed(p.d_est)}・従業者 ${signed(p.d_emp)}`;
-        if (state.mode === "groups" && p.in2021 && GROUPS[p.dom]) extra = `<br><span class="dot" style="display:inline-block;background:${GROUPS[p.dom].color}"></span> ${GROUPS[p.dom].name}が中心`;
+        if (state.mode === "groups" && p.in2021 && GROUPS[p.dom]) extra = `<br><span class="dot" style="display:inline-block;background:${GROUPS[p.dom].color}"></span> 従業者最多：${GROUPS[p.dom].name}`;
         popup.setLngLat(e.lngLat).setHTML(`<b>${p.is_yokoze ? "横瀬町" : esc(p.town)}</b> 事業所 ${fmt(p.est)}・従業者 ${fmt(p.emp)}人${extra}`).addTo(map);
       });
       map.on("mouseleave", id, () => { map.getCanvas().style.cursor = ""; popup.remove(); });
