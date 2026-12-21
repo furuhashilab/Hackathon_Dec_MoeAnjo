@@ -13,7 +13,7 @@
   };
   const GROUP_KEYS = Object.keys(GROUPS);
   const OLD_RAMP = ["#efe3cf", "#dcc19c", "#c49b6c", "#9c7047", "#6c4a2c"]; // 老舗率 0–100%
-  const DIV = { down2: "#b8613f", down1: "#e2b49e", zero: "#e3e0d8", up1: "#a5d3c6", up2: "#2e8b7a" };
+  const DIV = { down2: "#b8613f", down1: "#e2b49e", zero: "#fbf8f0", up1: "#a5d3c6", up2: "#2e8b7a" };
   const CONTEXT_FILL = "#c9c4b9";
   const NO_DATA = "#c8c3b8";
 
@@ -326,7 +326,7 @@
     // 新しい芽マーク
     map.addLayer({
       id: "sprouts", type: "symbol", source: "sprouts",
-      layout: { "icon-image": "sprout", "icon-size": ["interpolate", ["linear"], ["zoom"], 11, 0.5, 13, 0.75, 15, 1.05], "icon-allow-overlap": true, visibility: "none" },
+      layout: { "icon-image": "sprout", "icon-size": ["interpolate", ["linear"], ["zoom"], 11, 0.62, 13, 0.85, 15, 1.1], "icon-allow-overlap": true, visibility: "none" },
     });
 
     // 選択中のメッシュ
@@ -401,7 +401,7 @@
         color: ["case", ["==", ["get", "op_total"], 0], NO_DATA,
           ["step", ["get", "old_rate"], OLD_RAMP[0], 0.2, OLD_RAMP[1], 0.4, OLD_RAMP[2], 0.6, OLD_RAMP[3], 0.8, OLD_RAMP[4]]],
         opacity: ["case", ["==", ["get", "op_total"], 0], 0.2,
-          ["step", ["get", "op_total"], 0.25, 3, 0.55, 5, 0.95]],
+          ["step", ["get", "op_total"], 0.38, 3, 0.6, 5, 0.95]],
       };
     }
     // change
@@ -419,6 +419,10 @@
     map.setPaintProperty("mesh-fill", "fill-color", p.color);
     map.setPaintProperty("mesh-fill", "fill-opacity", p.opacity);
     map.setLayoutProperty("sprouts", "visibility", state.mode === "age" ? "visible" : "none");
+    // 時間の層では、薄いメッシュも山の緑に溶けないよう茶色の細い枠を付ける
+    const age = state.mode === "age";
+    map.setPaintProperty("mesh-line", "line-color", age ? "#8a6743" : "#ffffff");
+    map.setPaintProperty("mesh-line", "line-opacity", age ? 0.75 : 0.85);
     map.setLayoutProperty("mesh-dash", "visibility", state.mode === "change" ? "visible" : "none");
     document.querySelectorAll(".mode-switch button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === state.mode)));
     renderLegend();
@@ -471,8 +475,8 @@
         <div class="row" style="margin-top:8px"><img class="sprout-sw" src="${sproutDataUrl()}" alt="">新しい芽：2015年以降に開設した事業所がある</div>
         <div class="sub">薄いメッシュ＝事業所が少なく、割合がぶれやすい</div>
         <div class="op-demo">
-          <div><i style="opacity:.25"></i>2か所以下</div>
-          <div><i style="opacity:.55"></i>3〜4か所</div>
+          <div><i style="opacity:.38;outline:1px solid #8a6743;outline-offset:-1px"></i>2か所以下</div>
+          <div><i style="opacity:.6"></i>3〜4か所</div>
           <div><i style="opacity:.95"></i>5か所以上</div>
         </div>
         <p class="note">※開設時期は全産業（公務を除く）でのみ公表。開設時期「不詳」は割合の計算から除いています。</p>
@@ -488,7 +492,7 @@
           <button type="button" data-metric="emp" aria-pressed="${!est}">従業者数</button>
         </div>
         <p class="lead">町全体：${est ? `${fmt(summary.est16)} → ${fmt(summary.est_ar)} か所` : `${fmt(summary.emp16)} → ${fmt(summary.emp_ar)} 人`}（${signed(d)}）</p>
-        ${[DIV.down2, DIV.down1, DIV.zero, DIV.up1, DIV.up2].map((c, i) => `<div class="row"><span class="sw" style="background:${c}"></span>${labels[i]}</div>`).join("")}
+        ${[DIV.down2, DIV.down1, DIV.zero, DIV.up1, DIV.up2].map((c, i) => `<div class="row"><span class="sw" style="background:${c}${i === 2 ? ";box-shadow:inset 0 0 0 1px #b9b2a4" : ""}"></span>${labels[i]}</div>`).join("")}
         <div class="row"><span class="sw dash"></span>片方の年にしか事業所がないメッシュ</div>
         <p class="note">※両年とも民営事業所（公務を除く全産業）で比較。2016年は大分類まで公表。</p>
         ${common}`;
@@ -704,9 +708,10 @@
       renderSheet(f.properties.code);
     });
 
-    // ホバー（マウスのみ）
+    // ホバーの吹き出し（マウスのある PC だけ。スマホは下の詳細シートだけを出す）
+    const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
     const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: "hover", offset: 12 });
-    clickable.forEach((id) => {
+    if (canHover) clickable.forEach((id) => {
       map.on("mousemove", id, (e) => {
         map.getCanvas().style.cursor = "pointer";
         const p = byCode.get(e.features[0].properties.code);
@@ -721,9 +726,14 @@
     });
 
     document.getElementById("sheet-close").addEventListener("click", () => { selectMesh(null); setSheet("hidden"); });
-    document.getElementById("town-btn").addEventListener("click", renderTown);
-    document.getElementById("home-btn").addEventListener("click", () => {
-      map.fitBounds(HOME, { padding: homePadding(), pitch: state.is3d ? 58 : 0, bearing: state.is3d ? -25 : 0 });
+    // 「横瀬町全体を見る」：町全体の範囲に地図を戻し、町全体の数字をシートに出す
+    document.getElementById("town-btn").addEventListener("click", () => {
+      popup.remove();
+      renderTown();
+      const pad = homePadding();
+      if (!isMobile()) pad.right += 380; // PC は右に詳細パネルが出るぶん空ける
+      else pad.bottom += 160;
+      map.fitBounds(HOME, { padding: pad, pitch: state.is3d ? 58 : 0, bearing: state.is3d ? -25 : 0 });
     });
 
     const dimBtn = document.getElementById("dim-btn");

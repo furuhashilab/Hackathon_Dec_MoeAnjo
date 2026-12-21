@@ -61,7 +61,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: var(--card); box-shadow: var(--shadow); font-weight: 700; font-size: 14px;
 }
 .view-tools button[aria-pressed="true"] { background: var(--ink); color: #fff; }
-.maplibregl-ctrl-top-right { top: 112px; }
+.maplibregl-ctrl-top-right { top: 62px; }
 
 /* ---------- 凡例 ---------- */
 .legend {
@@ -161,8 +161,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .place.peak::before { content: "▲ "; font-size: 9px; color: #7d6a52; }
 .place.pass { font-size: 11px; font-weight: 600; color: #6b6457; }
-.place.pass::before { content: "）( "; font-size: 9px; letter-spacing: -2px; color: #8a7c66; }
-.place.station::before { content: ""; display: inline-block; width: 8px; height: 8px; border: 2px solid #4a453c; background: #fff; border-radius: 2px; margin-right: 4px; transform: translateY(1px); }
+.place.station { font-weight: 600; font-size: 11.5px; }
+.place.station::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #5a544a; box-shadow: 0 0 0 1.5px #fff; margin-right: 4px; transform: translateY(-1px); }
 .place.river { color: #2c76a8; font-weight: 600; font-style: italic; letter-spacing: .1em; }
 .place.town { color: #8a8478; font-weight: 600; letter-spacing: .2em; font-size: 13px; }
 
@@ -186,7 +186,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .mode-switch { top: auto; bottom: calc(14px + env(safe-area-inset-bottom)); left: 8px; right: 8px; transform: none; justify-content: space-between; }
   .mode-switch button { flex: 1; padding: 8px 4px; font-size: 13px; }
   .view-tools { top: 8px; right: 8px; }
-  .maplibregl-ctrl-top-right { top: 104px; }
+  .maplibregl-ctrl-top-right { top: 56px; }
   .maplibregl-ctrl-bottom-right { bottom: calc(64px + env(safe-area-inset-bottom)); }
   .legend { left: 8px; right: auto; width: min(300px, calc(100vw - 16px)); bottom: calc(66px + env(safe-area-inset-bottom)); max-height: 52vh; overflow-y: auto; }
   .legend-toggle { display: block; }
