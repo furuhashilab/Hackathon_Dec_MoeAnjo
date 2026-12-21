@@ -170,7 +170,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .maplibregl-popup.hover .maplibregl-popup-content {
   padding: 6px 10px; border-radius: 10px; font-size: 12px; box-shadow: var(--shadow);
 }
+.maplibregl-popup.hover .maplibregl-popup-content { white-space: nowrap; line-height: 1.6; }
 .maplibregl-popup.hover .maplibregl-popup-tip { display: none; }
+.place.under-ui { visibility: hidden; }
 
 .loading {
   position: absolute; inset: 0; display: grid; place-items: center; z-index: 10;

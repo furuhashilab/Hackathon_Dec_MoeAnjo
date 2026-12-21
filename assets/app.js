@@ -1,4 +1,4 @@
-/* 横瀬町 産業マップ
+/* 横瀬町 地形と産業マップ
  * MapLibre GL JS + 地理院タイル（標高）+ 経済センサス 500m メッシュ
  */
 (() => {
@@ -358,8 +358,31 @@
       el.className = `place ${p.cls}`;
       el.textContent = p.name;
       new maplibregl.Marker({ element: el, anchor: p.cls === "station" ? "left" : "center", offset: p.cls === "station" ? [-6, 0] : [0, 0] }).setLngLat(p.lngLat).addTo(map);
+      placeEls.push(el);
+    });
+    hidePlacesUnderUi();
+  }
+
+  // 画面上部のパネル（タイトル・モード切替・3D・ズーム）と重なる地名は隠す（見切れ防止）
+  const placeEls = [];
+  const UI_SELECTORS = [".title-card", ".mode-switch", ".view-tools", ".maplibregl-ctrl-top-right"];
+  let placeRaf = 0;
+  function hidePlacesUnderUi() {
+    if (placeRaf) return;
+    placeRaf = requestAnimationFrame(() => {
+      placeRaf = 0;
+      const boxes = UI_SELECTORS.flatMap((s) => [...document.querySelectorAll(s)])
+        .map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
+      const m = 4;
+      placeEls.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        const hit = boxes.some((b) => r.left < b.right + m && r.right > b.left - m && r.top < b.bottom + m && r.bottom > b.top - m);
+        el.classList.toggle("under-ui", hit);
+      });
     });
   }
+  map.on("move", hidePlacesUnderUi);
+  map.on("resize", hidePlacesUnderUi);
 
   function makeSproutIcon() {
     const s = 44;
@@ -711,14 +734,14 @@
 
     // ホバーの吹き出し（マウスのある PC だけ。スマホは下の詳細シートだけを出す）
     const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: "hover", offset: 12 });
+    const popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: "hover", offset: 12, maxWidth: "none" });
     if (canHover) clickable.forEach((id) => {
       map.on("mousemove", id, (e) => {
         map.getCanvas().style.cursor = "pointer";
         const p = byCode.get(e.features[0].properties.code);
         if (!p) return;
         let extra = "";
-        if (state.mode === "age" && p.in2021) extra = `<br>1984年以前の割合 ${pct(p.old_rate)}${p.new_cnt ? `・🌱 2015年以降の開設 ${p.new_cnt}か所` : ""}`;
+        if (state.mode === "age" && p.in2021) extra = `<br>1984年以前の割合 ${pct(p.old_rate)}${p.new_cnt ? `<br>🌱 2015年以降の開設 ${p.new_cnt}か所` : ""}`;
         if (state.mode === "change") extra = `<br>2016→2021 事業所 ${signed(p.d_est)}・従業者 ${signed(p.d_emp)}`;
         if (state.mode === "groups" && p.in2021 && GROUPS[p.dom]) extra = `<br><span class="dot" style="display:inline-block;background:${GROUPS[p.dom].color}"></span> 従業者最多：${GROUPS[p.dom].name}`;
         popup.setLngLat(e.lngLat).setHTML(`<b>${p.is_yokoze ? "横瀬町" : esc(p.town)}</b> 事業所 ${fmt(p.est)}・従業者 ${fmt(p.emp)}人${extra}`).addTo(map);
