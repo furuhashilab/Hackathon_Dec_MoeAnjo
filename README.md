@@ -5,10 +5,9 @@
 埼玉県秩父郡横瀬町の事業所数・従業者数を、経済センサス‐活動調査の **500mメッシュ（4次メッシュ）** で表示する Web 地図です。
 地形の陰影・等高線・河川を背景に、3つの表示モードを切り替えて見られます。
 
-- 公開ページ（GitHub Pages）: `https://furuhashilab.github.io/Hackathon_Dec_MoeAnjo/`
-  （Pages を有効にしたあとに開けます。設定方法は下記）
+- 公開ページ（GitHub Pages）: https://furuhashilab.github.io/Hackathon_Dec_MoeAnjo/
 
-## 見かた
+## 見方
 
 | モード | 色の意味 | 補足 |
 |---|---|---|
@@ -67,7 +66,7 @@
   荒川との合流点から上流へたどって本流・支流（ストラーラー次数3以上）・沢に分けています。
 - 地形（陰影・3D・標高に応じた緑の着色）は、地理院の標高タイル（dem_png）をブラウザ内で変換して表示しています。
 
-### 作り直すとき
+### データの再生成
 
 ```bash
 pip install -r scripts/requirements.txt
@@ -76,20 +75,12 @@ python scripts/build_rivers.py fetch    # 地理院ベクトルタイルから�
 python scripts/build_rivers.py build    # 川のネットワークを作る
 ```
 
-## ローカルで見る
+## ローカルでの確認
 
 ```bash
 python -m http.server 8000
 # → http://localhost:8000/ を開く
 ```
-
-## GitHub Pages で公開する
-
-1. このリポジトリの **Settings → Pages** を開く
-2. Source を「Deploy from a branch」、Branch を `main`（フォルダは `/ (root)`）にして保存
-3. 数分後に `https://furuhashilab.github.io/Hackathon_Dec_MoeAnjo/` で開けます
-
-ビルド不要の静的サイトです（MapLibre GL JS は `lib/` に同梱）。
 
 ## 技術
 
