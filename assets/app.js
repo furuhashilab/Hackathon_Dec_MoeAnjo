@@ -363,7 +363,7 @@
     hidePlacesUnderUi();
   }
 
-  // 画面上部のパネル（タイトル・モード切替・3D・ズーム）と重なる地名は隠す（見切れ防止）
+  // 画面上部のパネル（タイトル・モード切替・3D・ズーム）と重なる地名・画面端で切れる地名は隠す（見切れ防止）
   const placeEls = [];
   const UI_SELECTORS = [".title-card", ".mode-switch", ".view-tools", ".maplibregl-ctrl-top-right"];
   let placeRaf = 0;
@@ -374,10 +374,13 @@
       const boxes = UI_SELECTORS.flatMap((s) => [...document.querySelectorAll(s)])
         .map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height);
       const m = 4;
+      const view = map.getContainer().getBoundingClientRect();
       placeEls.forEach((el) => {
         const r = el.getBoundingClientRect();
         const hit = boxes.some((b) => r.left < b.right + m && r.right > b.left - m && r.top < b.bottom + m && r.bottom > b.top - m);
-        el.classList.toggle("under-ui", hit);
+        // 画面の端で文字が途中で切れるラベルも隠す
+        const cut = r.left < view.left || r.right > view.right || r.top < view.top || r.bottom > view.bottom;
+        el.classList.toggle("under-ui", hit || cut);
       });
     });
   }
